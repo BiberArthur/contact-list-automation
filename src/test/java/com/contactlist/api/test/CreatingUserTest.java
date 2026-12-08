@@ -10,12 +10,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.hamcrest.CoreMatchers.*;
 
 public class CreatingUserTest extends UserApi {
-    private Faker faker = new Faker();
+    private final Faker faker = new Faker();
     private String token;
 
 
@@ -26,7 +27,7 @@ public class CreatingUserTest extends UserApi {
 
     @Test
     @DisplayName("Should throw an error when creating a duplicate user")
-    public void createUserDuplicateDataShowsError() {
+    public void createUserDuplicateDataShowsErrorTest() {
 
         NewUser firstUser = NewUser.builder()
                 .firstName(faker.name().firstName())
@@ -49,7 +50,7 @@ public class CreatingUserTest extends UserApi {
 
     @Test
     @DisplayName("Should throw an error when creating a user without a first name")
-    public void createUserWithoutFirstNameShowsError() {
+    public void createUserWithoutFirstNameShowsErrorTest() {
        NewUser userWitchFisName = NewUser.builder()
                .lastName(faker.name().lastName())
                .email(faker.internet().emailAddress())
@@ -65,7 +66,7 @@ public class CreatingUserTest extends UserApi {
 
     @Test
     @DisplayName("Should throw an error when creating a user without a last name")
-    public void createUserWithoutLastNameShowsError() {
+    public void createUserWithoutLastNameShowsErrorTest() {
         NewUser userWitchLastName = NewUser.builder()
                 .firstName(faker.name().firstName())
                 .email(faker.internet().emailAddress())
@@ -80,7 +81,7 @@ public class CreatingUserTest extends UserApi {
 
     @Test
     @DisplayName("Should throw an error when creating a user without a email")
-    public void createUserWithoutEmailShowsError() {
+    public void createUserWithoutEmailShowsErrorTest() {
         NewUser userWitchEmail = NewUser.builder()
                 .firstName(faker.name().firstName())
                 .lastName(faker.name().lastName())
@@ -96,7 +97,7 @@ public class CreatingUserTest extends UserApi {
 
     @Test
     @DisplayName("Should throw an error when creating a user without a password")
-    public void createUserWithoutPasswordShowsError() {
+    public void createUserWithoutPasswordShowsErrorTest() {
         NewUser userWitchPassword = NewUser.builder()
                 .firstName(faker.name().firstName())
                 .lastName(faker.name().lastName())
@@ -117,17 +118,19 @@ public class CreatingUserTest extends UserApi {
             "StenStenStenStenSten",
             " Sten ",
             "St en",
-            "Иван-123!@#"
+            "Иван-!@#",
+            "Иван 11",
+            "111"
     } )
     @DisplayName("Should create user when first name is valid")
-    public void createUserWithValidFirstName(String validFirstName) {
-        NewUser user = NewUser.builder()
+    public void createUserWithValidFirstNameTest(String validFirstName) {
+        NewUser ivan = NewUser.builder()
                 .firstName(validFirstName)
                 .lastName(faker.name().lastName())
                 .email(faker.internet().emailAddress())
                 .password(faker.internet().password()).build();
 
-        ValidatableResponse response = createUser(user);
+        ValidatableResponse response = createUser(ivan);
             response.assertThat()
                     .statusCode(HttpStatus.SC_CREATED)
                     .body("token",notNullValue());
@@ -136,10 +139,11 @@ public class CreatingUserTest extends UserApi {
     }
 
     @ParameterizedTest
+    @NullAndEmptySource
     @ValueSource(strings = {
             "StenStenStenStenStenS",
             "StenStenStenStenStenSt",
-            " ",
+            "  "
     })
     @DisplayName("Should throw an error if first name is not valid")
     public void createUserWithTooNotValidFirstNameTest(String notValidFirstName){
@@ -155,11 +159,63 @@ public class CreatingUserTest extends UserApi {
                 .body("message", containsString("firstName"));
     }
 
+    // Тестируем lastName
+@ParameterizedTest
+@ValueSource(strings = {
+        "а@yadex.ru",
+        "аb@yadex.ru",
+        "123456789012345678901234567890@b.ru",
+        "123456789012345678901234567890123456789012345678901234567890123@gmail.com",
+        "1234567890123456789012345678901234567890123456789012345678901234@gmail.com"
+})
+@DisplayName("Should create user when email is valid")
+public void createUserWitchValidEmail(String validEmail){
+        NewUser user = NewUser.builder()
+                .firstName(faker.name().firstName())
+                .lastName(faker.name().lastName())
+                .email(validEmail)
+                .password(faker.internet().password()).build();
+
+        ValidatableResponse response = createUser(user);
+        response.assertThat()
+                .statusCode(HttpStatus.SC_CREATED)
+                .body("token", notNullValue());
+        token = response.extract().path("token");
+}
+@ParameterizedTest
+@NullAndEmptySource
+@ValueSource(strings = {
+        "12345678901234567890123456789012345678901234567890123456789012312345@gmail.com",
+        "123456789012345678901234567890123456789012345678901234567890123123451@gmail.com",
+        "testmail.ru",
+        "@mail.ru",
+        "test@",
+        "test@mail",
+        "test@mail.",
+        "test@@mail.ru",
+        "te st@mail.ru",
+})
+@DisplayName("Should throw an error if Email is not valid")
+public void createUserWhenEmailIsInvalidShowsError(String invalidEmail){
+        NewUser user = NewUser.builder()
+                .firstName(faker.name().firstName())
+                .lastName(faker.name().lastName())
+                .email(invalidEmail)
+                .password(faker.internet().password()).build();
+        ValidatableResponse response = createUser(user);
+        response.assertThat()
+                .statusCode(HttpStatus.SC_BAD_REQUEST)
+                .body("message", containsString("Email"));
+        token = response.extract().path("token");
+
+}
+
+
 
     @AfterEach
     public void tearDown() {
         if (token != null) {
-            ValidatableResponse deleteResponse = deleteUser(token);
+            deleteUser(token);
         }
     }
 

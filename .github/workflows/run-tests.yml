@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Клонируем твой код на виртуальный компьютер GitHub
+      # 1. Клонируем код на виртуальный компьютер GitHub
       - name: Checkout repository
         uses: actions/checkout@v4.2.2
 
@@ -38,7 +38,7 @@ jobs:
           ref: gh-pages
           path: gh-pages-dir
 
-      # 5. Генерируем красивый отчет
+      # 5. Генерируем отчет
       - name: Generate Allure Report
         uses: simple-elf/allure-report-action@master
         if: always()
