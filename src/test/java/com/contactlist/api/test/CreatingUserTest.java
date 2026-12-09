@@ -159,7 +159,7 @@ public class CreatingUserTest extends UserApi {
                 .body("message", containsString("firstName"));
     }
 
-    // Тестируем lastName
+
 @ParameterizedTest
 @ValueSource(strings = {
         "а@yadex.ru",
@@ -208,6 +208,52 @@ public void createUserWhenEmailIsInvalidShowsError(String invalidEmail){
                 .body("message", containsString("Email"));
         token = response.extract().path("token");
 
+}
+
+@ParameterizedTest
+@ValueSource (strings = {
+        "123456",
+        "Passwor",
+        "Password",
+        "Password12Password12Password12Password12Password12Password12Password12Password12Password12Password1",
+        "Password12Password12Password12Password12Password12Password12Password12Password12Password12Password12"
+})
+@DisplayName("Should create user when password is valid")
+public void createUserWhenPasswordValid(String validPassword){
+        NewUser user = NewUser.builder()
+                .firstName(faker.name().firstName())
+                .lastName(faker.name().lastName())
+                .email(faker.internet().emailAddress())
+                .password(validPassword).build();
+        ValidatableResponse response = createUser(user);
+        response.assertThat()
+                .statusCode(HttpStatus.SC_CREATED)
+                .body("token", notNullValue());
+        token = response.extract().path("token");
+}
+
+@ParameterizedTest
+@NullAndEmptySource
+@ValueSource(strings = {
+        "P",
+        "Pa",
+        "Paswo",
+        "Paswor",
+        "Password12Password12Password12Password12Password12Password12Password12Password12Password12Password121",
+        "Password12Password12Password12Password12Password12Password12Password12Password12Password12Password1212"
+})
+@DisplayName("Should create user when password is invalid")
+public void createUserWhenPasswordInvalid(String invalidPassword){
+        NewUser user = NewUser.builder()
+                .firstName(faker.name().firstName())
+                .lastName(faker.name().lastName())
+                .email(faker.internet().emailAddress())
+                .password(invalidPassword).build();
+
+        ValidatableResponse response = createUser(user);
+        response.assertThat()
+                .statusCode(HttpStatus.SC_BAD_REQUEST)
+                .body("message", containsString("User validation failed"));
 }
 
 
